@@ -13,11 +13,12 @@ part Theme {
             let pcd.ex = pcd.h - 198                         // how much further down than with two short rows everything under it sits
             let keep.t = 484 + 88 * th_ex + pcd.ex                  // the palette's keep switch: 14 under the colour card
             let snd.t = 740 + 88 * th_ex + pcd.ex                  // Panel sound's line: the last card when there is no Zen
-            let zn.t = 797 + 88 * th_ex + pcd.ex                   // Zen Browser's card top: 30 under Panel sound's bottom
+            let an.t = 808 + 88 * th_ex + pcd.ex                   // Animations' line: 14 under Panel sound's card (a local card)
+            let zn.t = 865 + 88 * th_ex + pcd.ex                   // Zen Browser's card top: 30 under Animations' bottom
             //  The page's height is not a number to keep in step by hand: it is where the last card ends, plus the air
             //  under it (10, so the edge of a card never sits on the edge of the panel). The 32 above the themes' card
             //  is taken off in `th.off`.
-            let th.h = if(zn.n > 0, zn.t + zn.ch, snd.t + 27) - 18    // (`th.off` already leaves 32 under the page: 18 of those are taken back, so the last card sits 14 above the edge instead of floating)
+            let th.h = if(zn.n > 0, zn.t + zn.ch, an.t + 27) - 18    // (`th.off` already leaves 32 under the page: 18 of those are taken back, so the last card sits 14 above the edge instead of floating)
             let th.sc = clamp(th_scroll, 0, max(0, th.h - set.h))
             let th.off = floor((th.sc + 32) * pu + 0.5)        // whole pixels: text that is shifted by a fraction of one is resampled, and looks soft
             clip box { at: spx + 224 * pw, sby + set.h / 2 * pu; size: 456 * pw, set.h * pu }
@@ -294,6 +295,21 @@ part Theme {
             PLeader(spx + 14 * pw + max(ldr_theb1.width, ldr_theb1d.width) * rs + 8 * pu, spx + 424 * pw - 40 * du, sby + snd.t * pu, snd_hit.hover, pu)
             zone box snd_hit { at: spx + 424 * pw - 19 * du, sby + snd.t * pu; size: 44 * du, 28 * du; cursor: pointer; active: sby + snd.t * pu - th.off > sby and sby + snd.t * pu - th.off < sby + set.h * pu; label: "Panel sound" }
             on press snd_hit { emit snd_toggle }
+            //  Animations: the switch for the panels' ambient motion (the pencil redraws, the breathing toggles). Off, the scene rests while a panel sits open.
+            //  It sits under Panel sound, and the Zen Browser card under it.
+            body { color: mix(mix(obsidian, ink, (6%) * 1.6), dd_cream, dd_k); opacity: (obs) * (1 - dd_k); border: 2.4 * pu * dd_k, ink; shadow: 0, 2 * pu, 7 * pu, 40% * (1 - dd_k), #000000; show: obs > 0.004; box { at: spx + 219 * pw, sby + an.t * pu; size: 438 * pw, 54 * pu; corner: 14 * pu } }
+            DdCard(spx + 219 * pw, sby + an.t * pu, 438 * pw, 54 * pu, 954.5, mix(mix(obsidian, ink, (6%) * 1.6), dd_cream, dd_k), (obs) * dd_k, pu) { show: dd_k > 0.004 and (obs > 0.004) }      // Doodle: the hand-drawn card
+            box { at: spx + 219 * pw, sby + an.t * pu; size: 438 * pw, 54 * pu; corner: 14 * pu; color: obsidian; opacity: card_fill * (1 - obs) }      // the card's deeper backing (see `card_fill`)
+            box { at: spx + 219 * pw, sby + an.t * pu; size: 438 * pw, 54 * pu; corner: 14 * pu; color: ink; opacity: (6%) * (1 - obs) }
+            box { at: spx + 219 * pw, sby + an.t * pu; size: 438 * pw, 54 * pu; corner: 14 * pu; stroke: 1 * pu; color: ink; opacity: hair * (1 - dd_k) }
+            measure ldr_theanim
+            group { scale: rs; pivot: floor(spx + 14 * pw + 0.5), floor(sby + (an.t - 9) * pu + 0.5); text "Animations" { at: floor(spx + 14 * pw + 0.5), floor(sby + (an.t - 9) * pu + 0.5); measure: ldr_theanim; anchor: left center; size: 16.5; weight: 700; color: ink; family: "Space Grotesk" } }
+            measure ldr_theanimd
+            group { scale: rs; pivot: floor(spx + 14 * pw + 0.5), floor(sby + (an.t + 9) * pu + 0.5); text "Motion in the open panels" { at: floor(spx + 14 * pw + 0.5), floor(sby + (an.t + 9) * pu + 0.5); measure: ldr_theanimd; anchor: left center; size: 13.5; color: faint; family: "Space Grotesk" } }
+            SettingsSwitch(spx + 424 * pw, sby + an.t * pu, anims_pill, anims_hit.pressed, anims_hit.hover, mint)
+            PLeader(spx + 14 * pw + max(ldr_theanim.width, ldr_theanimd.width) * rs + 8 * pu, spx + 424 * pw - 40 * du, sby + an.t * pu, anims_hit.hover, pu)
+            zone box anims_hit { at: spx + 424 * pw - 19 * du, sby + an.t * pu; size: 44 * du, 28 * du; cursor: pointer; active: sby + an.t * pu - th.off > sby and sby + an.t * pu - th.off < sby + set.h * pu; label: "Animations" }
+            on press anims_hit { emit anims_toggle }
             //  Zen Browser (logic/zen.luau): under its name, a card with a switch for each Zen profile, which puts the browser's frame in these colours
             //  (bin/vitreus-zen). Not there at all without a Zen profile.
             group {
