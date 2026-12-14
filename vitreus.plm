@@ -1165,7 +1165,7 @@ scene Vitreus {
     event wp_num_open ->
     event wp_num_close ->
     event wp_para_mode_set ->
-    fact wp_trans = 1               // the pickers' transition (Settings > Wallpaper > Transition): 0 fade, 1 honeycomb, 2 ripple, 3 pixel, 4 wipe, 5 ink
+    fact wp_trans = 1               // the pickers' transition (Settings > Wallpaper > Transition): 0 fade, 1 honeycomb, 2 ripple, 3 pixel, 4 wipe, 5 ink, 6 skwd
     event wp_trans_set ->
     event para_ask ->               // wptrans has started and asks whether the parallax is on
     event wp_hex_done ->            // wptrans: the hexagon dissolve is over and awww shows the new wallpaper (a video starts now)

@@ -4,6 +4,22 @@
 local busy = false
 local home = ""
 local counter = 0
+
+-- skwd-wall's (skwd.wgsl), by `gsk`/`psk`: the Skwd choice (`tkind` 6) plays one of them at random, never the same one twice running.
+local SKWD = {
+    "crosswarp", "circle-crop", "directional", "directional-scaled", "polka-dots-curtain", "puzzle-right", "crosshatch",
+    "directional-wipe", "fadecolor", "parametric-glitch", "perlin", "randomsquares", "crossfade", "pixelate", "iris", "glitch",
+    "voronoi-shatter", "plasma-flow", "ink-splash", "smoke", "chromatic-bloom", "inkwell-drop", "pixelfade-wave", "soft-warp-fade",
+    "zoom-blur-pull", "mosaic-tumble",
+}
+local last_sk = 0
+math.randomseed(os.time())
+local function pick_sk()
+    local k
+    repeat k = math.random(1, #SKWD) until k ~= last_sk
+    last_sk = k
+    return k
+end
 run("printenv", { "HYPRLAND_INSTANCE_SIGNATURE" }, function(out, code)
     if code == 0 and (out or "") ~= "" then fact.wp_dec = 1 return end
     -- Umbriel: a right press on the bare wallpaper reaches this layer too (pleamar-wm keeps it in its window manager's scene instead, see vitreus.luau)
@@ -101,7 +117,8 @@ local function para_make(path)
 end
 
 -- ── A change ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
--- `job`: { path, kind, dur, ox, oy, cen, try, shell }. `kind` is the transition (trans.wgsl: 0 fade … 5 ink), from `ox`, `oy` or the middle (`cen`).
+-- `job`: { path, kind, skwd, dur, ox, oy, cen, try, shell }. `kind` is the transition (trans.wgsl: 0 fade … 5 ink), from `ox`, `oy` or the middle (`cen`);
+-- `skwd`: one of skwd.wgsl's instead (`sk`, picked as it starts), when there is an old picture to bend.
 -- A pick (`go`) or a card being tried (`try`) switches awww when the new picture covers the screen (a try without telling the shell it is the wallpaper
 -- now); a change the shell made itself (`shell`, told by `para_set`) has awww switched already, and only plays on the parallax's picture.
 -- With the parallax on it plays on its leaning picture; off, over awww, on `nimg`.
@@ -135,6 +152,7 @@ local function land(job, fn)
             fact.pshow = true
         end
         fact.pt_on = false
+        fact.psk = 0
         fact.pstage = false
         if switch then
             run("awww", { "img", job.path, "--transition-type", job.stage == "play" and "none" or "fade" }, function() tell_shell(job) end)
@@ -149,7 +167,9 @@ local function land(job, fn)
         -- awww has to have drawn it before the overlay goes, or the old wallpaper shows for a frame
         after(job.stage == "play" and 350 or 0, function()
             fact.active = false
+            fact.gsk = 0
             fact.nstage = false
+            fact.ostage = false
             if fact.para and not job.void then para_make(job.path) end      -- (the parallax was on with no picture yet: it is made now)
             if fn then fn() end
         end)
@@ -160,11 +180,21 @@ local function land(job, fn)
         gone()
     end
 end
+-- skwd's bend the old picture as well as the new: off the parallax that is what awww shows now (made ready as the new one is), on it the shown slot,
+-- already read in. `fn(file)`, or `fn(nil)` when it is not needed or cannot be had (the job then plays its own kind, the honeycomb).
+local function old_for(job, fn)
+    if not job.skwd or job.para then fn(nil) return end
+    run("awww", { "query" }, function(out)
+        local now = (out or ""):match("currently displaying: image: ([^\n]+)")
+        if not now or now == job.path then fn(nil) return end
+        prep(now, fn)
+    end)
+end
 start = function(job)
     busy, cur = true, job
     job.stage = "prep"
     job.para = fact.para and fact.pshow
-    if job.para then fact.pstage = false else fact.nstage = false end
+    if job.para then fact.pstage = false else fact.nstage = false; fact.ostage = false end
     prep(job.path, function(file)
         if cur ~= job then return end
         if not file then
@@ -173,28 +203,36 @@ start = function(job)
             land(job, next_one)
             return
         end
-        counter = counter + 1
-        job.stage = "stage"
-        if job.para then
-            text[slot_text(true)] = file .. "?" .. counter
-            fact.pstage = true
-        else
-            text.src = file .. "?" .. counter
-            fact.nstage = true
-        end
-        after(STAGE, function()
+        old_for(job, function(ofile)
             if cur ~= job or job.landed then return end
-            job.stage = "play"
+            job.sk = (job.skwd and (job.para or ofile)) and pick_sk() or 0
+            counter = counter + 1
+            job.stage = "stage"
             if job.para then
-                fact.ptk, fact.pcen, fact.pdur, fact.pox, fact.poy = job.kind, job.cen, job.dur, job.ox, job.oy
-                fact.pt_on = true
+                text[slot_text(true)] = file .. "?" .. counter
+                fact.pstage = true
             else
-                fact.gkind, fact.gox, fact.goy, fact.gcen, fact.gdur = job.kind, job.ox, job.oy, job.cen, job.dur
-                fact.active = true
+                text.src = file .. "?" .. counter
+                fact.nstage = true
+                if job.sk > 0 then
+                    text.osrc = ofile .. "?" .. counter
+                    fact.ostage = true
+                end
             end
-            after(math.floor(job.dur * 1000) + 60, function()
+            after(STAGE, function()
                 if cur ~= job or job.landed then return end
-                land(job, next_one)
+                job.stage = "play"
+                if job.para then
+                    fact.ptk, fact.pcen, fact.pdur, fact.pox, fact.poy, fact.psk = job.kind, job.cen, job.dur, job.ox, job.oy, job.sk
+                    fact.pt_on = true
+                else
+                    fact.gkind, fact.gox, fact.goy, fact.gcen, fact.gdur, fact.gsk = job.kind, job.ox, job.oy, job.cen, job.dur, job.sk
+                    fact.active = true
+                end
+                after(math.floor(job.dur * 1000) + 60, function()
+                    if cur ~= job or job.landed then return end
+                    land(job, next_one)
+                end)
             end)
         end)
     end)
@@ -249,7 +287,9 @@ after(1500, function() run("pleamar", { "--say", "vitreus", "emit para_ask" }, f
 local function ask(try)
     local path = text.target
     if path == "" then return end
-    request({ path = path, kind = math.floor((tonumber(fact.tkind) or 1) + 0.5), dur = tonumber(fact.dur) or 1.5,
+    local kind = math.floor((tonumber(fact.tkind) or 1) + 0.5)
+    -- 6: one of skwd's, chosen as it starts (the honeycomb when there is no old picture to bend)
+    request({ path = path, kind = kind == 6 and 1 or kind, skwd = kind == 6, dur = tonumber(fact.dur) or 1.5,
               ox = tonumber(fact.ox) or 0, oy = tonumber(fact.oy) or 0, cen = fact.tcen == true, try = try })
 end
 on("go", function() ask(false) end)

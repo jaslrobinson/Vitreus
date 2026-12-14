@@ -5535,6 +5535,9 @@ local function wp_apply(path, how, started, hex, quiet)
                     if started then started() end     -- `started`: awww has the picture, the change is under way
                 end)
             end
+            -- a change that does not ask for awww's own transition (Random, the launcher, Wallhaven, a theme's wallpaper) plays the chosen transition too,
+            -- from the middle of the screen, as the slideshow's and a workspace's do (local: upstream leaves those to awww's fade)
+            if not hex and not how and not quiet then hex = { x = 0, y = 0, cen = true } end
             -- The parallax draws its own copy of the wallpaper over awww's: it is told at once which picture is coming (a try from the cards too), or the old
             -- one would cover the change. (The dissolve hands its own picture over itself.)
             -- A video through the dissolve is told before it starts: at its end the dissolve lays the parallax's still of the poster over the
@@ -6038,17 +6041,18 @@ do
 end
 
 -- The picker's transition (Settings > Wallpaper > Transition): how a hexagon picked, Random, and a card being tried come in. Played by wptrans/ (trans.wgsl),
--- on the parallax's leaning picture when that is on. `kind`: 0 fade, 1 honeycomb, 2 ripple, 3 pixel, 4 wipe, 5 ink. A pick plays it from where it was picked,
+-- on the parallax's leaning picture when that is on. `kind`: 0 fade, 1 honeycomb, 2 ripple, 3 pixel, 4 wipe, 5 ink, 6 skwd (one of skwd-wall's 26 at
+-- random, wptrans/skwd.wgsl; a local addition). A pick plays it from where it was picked,
 -- a card from the middle of the screen, and a card's is shorter, so that going through them stays quick. A global: this chunk is at Luau's limit of locals.
-wtr = { kind = 1, PICK = { 1.0, 3.0, 1.4, 1.3, 1.2, 1.6 }, TRY = { 0.5, 2.0, 0.9, 0.8, 0.7, 0.9 } }   -- seconds, by kind (the honeycomb's front crosses the whole screen: it needs the longest)
+wtr = { kind = 1, PICK = { 1.0, 3.0, 1.4, 1.3, 1.2, 1.6, 1.5 }, TRY = { 0.5, 2.0, 0.9, 0.8, 0.7, 0.9, 0.9 } }   -- seconds, by kind (the honeycomb's front crosses the whole screen: it needs the longest)
 do
     local ok, saved = pcall(sys.ask, "files.read", "wallpaper-transition.json", "json")
-    if ok and type(saved) == "table" and type(saved.kind) == "number" and saved.kind >= 0 and saved.kind <= 5 then wtr.kind = math.floor(saved.kind) end
+    if ok and type(saved) == "table" and type(saved.kind) == "number" and saved.kind >= 0 and saved.kind <= 6 then wtr.kind = math.floor(saved.kind) end
     fact.wp_trans = wtr.kind
 end
 on("wp_trans_set", function(i)
     i = math.floor((tonumber(i) or 1) + 0.5)
-    if i < 0 or i > 5 then return end
+    if i < 0 or i > 6 then return end
     wtr.kind = i
     fact.wp_trans = i
     pcall(sys.call, "files.write", "wallpaper-transition.json", { kind = i })

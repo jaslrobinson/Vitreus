@@ -16,10 +16,13 @@ scene Wptrans {
     }
 
     shader trans = file "trans.wgsl"    // the transitions (Settings > Wallpaper > Transition): fade, honeycomb, ripple, pixel, wipe, ink
+    shader skwd = file "skwd.wgsl"      // and skwd-wall's 26 (the Skwd choice, one at random each time): two layers, the old picture as it bends and the new over it
 
     text src = ""                       // the picture, made by the logic: a path, with a version on the end (it is made again each time)
     text target = ""                    // the wallpaper that was picked
     image nimg = from src, 0, 0          // its own shape: each monitor cuts it to its own (`fit: cover`)
+    text osrc = ""                      // skwd's: the picture awww shows now, made the same way (skwd's read the old picture as well as the new)
+    image oimg = from osrc, 0, 0
 
     fact active = false                 // the dissolve is on
     fact ox = 960                       // where the wave starts, in pixels from the top left
@@ -34,7 +37,7 @@ scene Wptrans {
     event go ->                         // everything is ready (target, ox, oy, tkind, dur): begin (a pick: the shell is told when it is the wallpaper)
     event try ->                        // the same for a card being tried in the picker (the shell is not told)
     event untry ->                      // the picker closed: a try waiting is dropped, and the one playing does not switch awww (wptrans.luau)
-    fact tkind = 1                      // which transition (trans.wgsl): 0 fade, 1 honeycomb, 2 ripple, 3 pixel, 4 wipe, 5 ink
+    fact tkind = 1                      // which transition (trans.wgsl): 0 fade, 1 honeycomb, 2 ripple, 3 pixel, 4 wipe, 5 ink; 6 one of skwd's at random (skwd.wgsl)
     fact tcen = false                   // it starts from the middle of each screen, not from `ox`, `oy`
     //  The one playing, copied from those as it starts (the shell may already be setting the next one): which, where from, how long.
     fact gkind = 1
@@ -43,6 +46,8 @@ scene Wptrans {
     fact gcen = false
     fact gdur = 1.5
     fact nstage = false                 // its picture is drawn, all but invisible, before it plays: a picture is only read in while it is drawn
+    fact gsk = 0                        // the skwd one playing (1..26, wptrans.luau's table), 0: trans.wgsl's `gkind`
+    fact ostage = false                 // the old picture, staged the same way for skwd's
     on change active while active { t0 = time }
 
     //  Parallax (Settings > Wallpaper, off unless switched on): the wallpaper's picture, drawn here a little larger than the screen over awww's, leans away
@@ -73,6 +78,7 @@ scene Wptrans {
                                         // arrived only once the fade had begun, and a short fade (the cards' 0.35 s) was over before it was there
     fact ptk = 0                        // 0 fade, 1 honeycomb
     fact pdur = 0.8
+    fact psk = 0                        // skwd's on the leaning picture (1..26): the shown picture bends as the old layer, the incoming one as the new
     fact t1 = 0                         // `time` when it began
     fact pox = 960                      // where it starts (a pick's place), copied as it starts
     fact poy = 540
@@ -118,16 +124,45 @@ scene Wptrans {
     image pb { at: -pmx - pmx * px, -pmy - pmy * py; size: screen.width + 2 * pmx, screen.height + 2 * pmy; fit: cover; opacity: pfade; show: pfade > 0.002 and pfront == 1 }
     //  (The transition's shader counts from its group's corner, which is the picture's: where it starts is moved by as much.)
     group {
-        show: pt_on
+        show: pt_on and psk == 0
         shader: trans, pq, hex_r, if(pcen, screen.width / 2, pox) + pmx + pmx * px, if(pcen, screen.height / 2, poy) + pmy + pmy * py, 0.8, 0.3, 0, ptk
         image pb { at: -pmx - pmx * px, -pmy - pmy * py; size: screen.width + 2 * pmx, screen.height + 2 * pmy; fit: cover; show: pfront == 0 }
         image pa { at: -pmx - pmx * px, -pmy - pmy * py; size: screen.width + 2 * pmx, screen.height + 2 * pmy; fit: cover; show: pfront == 1 }
     }
+    //  skwd's on it: the shown picture as the old layer (opaque), the incoming one over it. Where it starts, as a fraction of the picture.
+    let psx = (if(pcen, screen.width / 2, pox) + pmx + pmx * px) / (screen.width + 2 * pmx)
+    let psy = (if(pcen, screen.height / 2, poy) + pmy + pmy * py) / (screen.height + 2 * pmy)
+    group {
+        show: pt_on and psk > 0
+        shader: skwd, pq, psk, 0, 0, psx, psy, 0, 0
+        image pa { at: -pmx - pmx * px, -pmy - pmy * py; size: screen.width + 2 * pmx, screen.height + 2 * pmy; fit: cover; show: pfront == 0 }
+        image pb { at: -pmx - pmx * px, -pmy - pmy * py; size: screen.width + 2 * pmx, screen.height + 2 * pmy; fit: cover; show: pfront == 1 }
+    }
+    group {
+        show: pt_on and psk > 0
+        shader: skwd, pq, psk, 1, 0, psx, psy, 0, 0
+        image pb { at: -pmx - pmx * px, -pmy - pmy * py; size: screen.width + 2 * pmx, screen.height + 2 * pmy; fit: cover; show: pfront == 0 }
+        image pa { at: -pmx - pmx * px, -pmy - pmy * py; size: screen.width + 2 * pmx, screen.height + 2 * pmy; fit: cover; show: pfront == 1 }
+    }
 
+    image oimg { at: 0, 0; size: screen.width, screen.height; fit: cover; opacity: 0.4%; show: ostage and not active }
     image nimg { at: 0, 0; size: screen.width, screen.height; fit: cover; opacity: 0.4%; show: nstage and not active }
     group {
-        show: active
+        show: active and gsk == 0
         shader: trans, prog, hex_r, if(gcen, screen.width / 2, gox), if(gcen, screen.height / 2, goy), 0.8, 0.3, 0, gkind
+        image nimg { at: 0, 0; size: screen.width, screen.height; fit: cover }
+    }
+    //  skwd's: the old picture as it bends (opaque, over awww's same picture), and the new one over it, covering by how much of it shows
+    let gsx = if(gcen, 0.5, gox / screen.width)
+    let gsy = if(gcen, 0.5, goy / screen.height)
+    group {
+        show: active and gsk > 0
+        shader: skwd, prog, gsk, 0, 0, gsx, gsy, 0, 0
+        image oimg { at: 0, 0; size: screen.width, screen.height; fit: cover }
+    }
+    group {
+        show: active and gsk > 0
+        shader: skwd, prog, gsk, 1, 0, gsx, gsy, 0, 0
         image nimg { at: 0, 0; size: screen.width, screen.height; fit: cover }
     }
 }

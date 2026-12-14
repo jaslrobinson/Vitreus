@@ -212,7 +212,8 @@ part Wallpaper {
             }
 
             //  Card five: the transition. How a wallpaper picked in either picker comes in (a hexagon, Random, a card being tried): six ways, played by
-            //  wptrans/ (trans.wgsl), on the parallax's leaning picture when that is on.
+            //  wptrans/ (trans.wgsl), on the parallax's leaning picture when that is on, and a seventh (local): Skwd, one of skwd-wall's 26 at random
+            //  (skwd.wgsl). Seven to the row, so a little narrower (44, not 52) and a size smaller than the page's other pickers.
             //  Obsidian: a solid plate a step lighter than the shell, with a small tight shadow, in place of the veil.
             body { color: mix(mix(obsidian, ink, (veil) * 1.6), dd_cream, dd_k); opacity: (obs) * (1 - dd_k); border: 2.4 * pu * dd_k, ink; shadow: 0, 2 * pu, 7 * pu, 40% * (1 - dd_k), #000000; show: obs > 0.004; box { at: spx + 219 * pw, sby + 509.75 * pu; size: 438 * pw, 60 * pu; corner: 14 * pu } }
             DdCard(spx + 219 * pw, sby + 509.75 * pu, 438 * pw, 60 * pu, 448.5, mix(mix(obsidian, ink, (veil) * 1.6), dd_cream, dd_k), (obs) * dd_k, pu) { show: dd_k > 0.004 and (obs > 0.004) }      // Doodle: the hand-drawn card
@@ -223,13 +224,13 @@ part Wallpaper {
             group { scale: rs; pivot: floor(spx + 14 * pw + 0.5), floor(sby + 500.75 * pu + 0.5); text "Transition" { at: floor(spx + 14 * pw + 0.5), floor(sby + 500.75 * pu + 0.5); measure: ldr_waltr; anchor: left center; size: 19; weight: 700; color: ink; family: "Space Grotesk" } }
             measure ldh_waltr
             group { scale: rs; pivot: floor(spx + 14 * pw + 0.5), floor(sby + 517.75 * pu + 0.5); text "In both pickers" { at: floor(spx + 14 * pw + 0.5), floor(sby + 517.75 * pu + 0.5); measure: ldh_waltr; anchor: left center; size: 13.5; color: faint; family: "Space Grotesk" } }
-            zone box wp_tr_sl { at: spx + 268 * pw, sby + 509.75 * pu; size: 312 * pw, 22 * pu }
-            SetPick(spx + 138 * pw, sby + 509.75 * pu, 52 * pw, 6, 22 * pu, wp_trans, wp_tr_sl.hover, pu)
-            PLeader(spx + 14 * pw + max(ldr_waltr.width, ldh_waltr.width) * rs + 8 * pu, spx + 138 * pw - 52 * pw / 2 - 6 * pu, sby + 509.75 * pu, wp_tr_sl.hover, pu)
-            repeat i in 0..6 {
+            zone box wp_tr_sl { at: spx + 272 * pw, sby + 509.75 * pu; size: 308 * pw, 22 * pu }
+            SetPick(spx + 140 * pw, sby + 509.75 * pu, 44 * pw, 7, 22 * pu, wp_trans, wp_tr_sl.hover, pu)
+            PLeader(spx + 14 * pw + max(ldr_waltr.width, ldh_waltr.width) * rs + 8 * pu, spx + 140 * pw - 44 * pw / 2 - 6 * pu, sby + 509.75 * pu, wp_tr_sl.hover, pu)
+            repeat i in 0..7 {
                 let wtm = if(wp_trans == i, 1, 0)
-                group { scale: rs; pivot: floor(spx + 138 * pw + i * 52 * pw + 0.5), floor(sby + 509.75 * pu + 0.5); text pick(i, "Fade", "Hex", "Ripple", "Pixel", "Wipe", "Ink") { at: floor(spx + 138 * pw + i * 52 * pw + 0.5), floor(sby + 509.75 * pu + 0.5); anchor: center; size: 14; weight: 600; color: if(wp_trans == i, mint, ink); align: center; opacity: 55% + 45% * wtm; family: "Space Grotesk" } }
-                zone box wp_tr_z.$i { at: spx + 138 * pw + i * 52 * pw, sby + 509.75 * pu; size: 52 * pw, 26 * pu; cursor: pointer; label: pick(i, "Transition: fade", "Transition: honeycomb", "Transition: ripple", "Transition: pixel", "Transition: wipe", "Transition: ink"); active: set_page == pg_wall and (sby + 509.75 * pu) - wp.off > sby + 12 * pu and (sby + 509.75 * pu) - wp.off < sby + (set.h - 12) * pu }
+                group { scale: rs; pivot: floor(spx + 140 * pw + i * 44 * pw + 0.5), floor(sby + 509.75 * pu + 0.5); text pick(i, "Fade", "Hex", "Ripple", "Pixel", "Wipe", "Ink", "Skwd") { at: floor(spx + 140 * pw + i * 44 * pw + 0.5), floor(sby + 509.75 * pu + 0.5); anchor: center; size: 13; weight: 600; color: if(wp_trans == i, mint, ink); align: center; opacity: 55% + 45% * wtm; family: "Space Grotesk" } }
+                zone box wp_tr_z.$i { at: spx + 140 * pw + i * 44 * pw, sby + 509.75 * pu; size: 44 * pw, 26 * pu; cursor: pointer; label: pick(i, "Transition: fade", "Transition: honeycomb", "Transition: ripple", "Transition: pixel", "Transition: wipe", "Transition: ink", "Transition: one of skwd's 26 at random"); active: set_page == pg_wall and (sby + 509.75 * pu) - wp.off > sby + 12 * pu and (sby + 509.75 * pu) - wp.off < sby + (set.h - 12) * pu }
                 on press wp_tr_z.$i { emit wp_trans_set(i) }
             }
 
