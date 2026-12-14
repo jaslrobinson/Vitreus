@@ -3319,6 +3319,7 @@ scene Vitreus {
     fact vpn_arm = -1                 // the row whose delete button has been pressed once
     fact vpn_nord = false             // the NordVPN CLI is there: its card shows (NordVPN is its own daemon, not a NetworkManager profile)
     fact vpn_nd_on = false            // NordVPN is connected
+    fact vpn_nd_out = false           // NordVPN is logged out: the card's button becomes Log in
     text vpn_nd_title = ""
     text vpn_nd_sub = ""
     text vpn_nd_note = ""             // its technology (NordLynx), in the card's corner
@@ -3369,6 +3370,7 @@ scene Vitreus {
     event vpn_nd_quick ->             // NordVPN: connect to the fastest server
     event vpn_nd_go ->                // NordVPN: connect to what the field says (the fastest server when it is empty)
     event vpn_nd_down ->              // NordVPN: disconnect
+    event vpn_nd_login ->             // NordVPN: open the login page (the card's button while logged out)
     event vpn_toggle ->
     event vpn_down ->
     event nw_tg_auto                  // Settings > Network: the two switches (the scene's own), and Apply

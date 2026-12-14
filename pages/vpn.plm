@@ -141,10 +141,11 @@ part Vpn {
                 //  Quick connect, or Disconnect while it is connected.
                 box { at: spx + 366 * pw, sby + (vpn.nb + 30) * pu; size: 108 * pu, 28 * pu; corner: 14 * pu; color: if(vpn_nd_on, ink, mint); opacity: if(vpn_nd_on, 10% + 10% * vpn_nd_btn_hit.hover, 18% + 14% * vpn_nd_btn_hit.hover) }
                 PPillOutline(spx + 366 * pw, sby + (vpn.nb + 30) * pu, 108 * pu, 28 * pu, 14 * pu, vpn_nd_btn_hit.hover, clamp(3 * (if(vpn_nd_on, 10% + 10% * vpn_nd_btn_hit.hover, 18% + 14% * vpn_nd_btn_hit.hover)), 0, 1), pu)
-                group { scale: rs; pivot: floor(spx + 366 * pw + 0.5), floor(sby + (vpn.nb + 30) * pu + 0.5); text pick(if(vpn_nd_on, 1, 0), "Quick connect", "Disconnect") { at: floor(spx + 366 * pw + 0.5), floor(sby + (vpn.nb + 30) * pu + 0.5); anchor: center; align: center; size: 15; weight: 600; width: (104 * pw) / rs; lines: 1; color: if(vpn_nd_on, ink, mint); family: "Space Grotesk" } }
-                zone box vpn_nd_btn_hit { at: spx + 366 * pw, sby + (vpn.nb + 30) * pu; size: 110 * pu, 30 * pu; corner: 15 * pu; cursor: pointer; label: "NordVPN quick connect or disconnect"; active: vpn_nord and not vpn_busy and ((((vpn.nb + 30)) * pu - vpn.off) > 14 * pu and (((vpn.nb + 30)) * pu - vpn.off) < 440 * pu) }
+                group { scale: rs; pivot: floor(spx + 366 * pw + 0.5), floor(sby + (vpn.nb + 30) * pu + 0.5); text pick(if(vpn_nd_out, 2, if(vpn_nd_on, 1, 0)), "Quick connect", "Disconnect", "Log in") { at: floor(spx + 366 * pw + 0.5), floor(sby + (vpn.nb + 30) * pu + 0.5); anchor: center; align: center; size: 15; weight: 600; width: (104 * pw) / rs; lines: 1; color: if(vpn_nd_on, ink, mint); family: "Space Grotesk" } }
+                zone box vpn_nd_btn_hit { at: spx + 366 * pw, sby + (vpn.nb + 30) * pu; size: 110 * pu, 30 * pu; corner: 15 * pu; cursor: pointer; label: "NordVPN log in, quick connect or disconnect"; active: vpn_nord and not vpn_busy and ((((vpn.nb + 30)) * pu - vpn.off) > 14 * pu and (((vpn.nb + 30)) * pu - vpn.off) < 440 * pu) }
+                on press vpn_nd_btn_hit while vpn_nd_out { emit vpn_nd_login }
                 on press vpn_nd_btn_hit while vpn_nd_on { emit vpn_nd_down }
-                on press vpn_nd_btn_hit while not vpn_nd_on { emit vpn_nd_quick }
+                on press vpn_nd_btn_hit while not vpn_nd_on and not vpn_nd_out { emit vpn_nd_quick }
                 //  A country or a city: Connect, or Enter, goes there (spaces become underscores, as `nordvpn connect` writes them).
                 box { at: spx + 149 * pw, sby + (vpn.nb + 74) * pu; size: 270 * pw, 28 * pu; corner: 9 * pu; color: ink; opacity: 8% }
                 group {

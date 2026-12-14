@@ -12463,6 +12463,7 @@ require("logic/clock")()
     local function nord_render()
         fact.vpn_nord = nord.have
         fact.vpn_nd_on = nord.on
+        fact.vpn_nd_out = nord.out == true
         if not nord.have then return end
         if nord.on then
             text.vpn_nd_title = nord.country .. (nord.city ~= "" and (", " .. nord.city) or "")
@@ -12491,8 +12492,9 @@ require("logic/clock")()
             end
             local all = table.concat(nord_lines(out), " "):lower()
             nord.err = nil
+            nord.out = false
             if all:match("permission denied") then nord.err = tr("Permission denied: log out and in again (the nordvpn group)")
-            elseif all:match("not logged in") then nord.err = tr("Not logged in: run `nordvpn login` in a terminal") end
+            elseif all:match("not logged in") then nord.err = tr("Not logged in: press Log in"); nord.out = true end
             nord.on = (f["status"] or ""):lower() == "connected"
             nord.country, nord.city = f["country"] or "", f["city"] or ""
             nord.host, nord.ip = f["hostname"] or "", f["ip"] or ""
@@ -12527,6 +12529,33 @@ require("logic/clock")()
     on("vpn_nd_go", nord_go)
     on("submit:vpn_nd_q", nord_go)
     on("vpn_nd_down", function() nord_run({ "disconnect" }, tr("Disconnecting NordVPN…")) end)
+    --  Logging in: `nordvpn login` prints the page and waits for the browser to come back. The page is opened from here, because the
+    --  tray's own attempt fails when its process has no display (`Failed to open login webpage: exit status 3`).
+    local function nord_login()
+        if working then return end
+        set_working(true)
+        say(tr("Opening the NordVPN login page…"))
+        local opened, done = false, false
+        local id = spawn("nordvpn", { "login" }, function(line)
+            local url = (line or ""):match("(https://[%w%./%-_%?=&%%:#]+)")
+            if url and not opened then
+                opened = true
+                run("gio", { "open", url }, function(_, code)
+                    if code ~= 0 then say(tr("Could not open the browser; the page is") .. " " .. url) end
+                end)
+            end
+        end, function(_, code)
+            done = true
+            set_working(false)
+            if not opened then say(tr("NordVPN login did not start") .. " (" .. tostring(code) .. ")") end
+            nord_refresh()
+        end)
+        after(20000, function()                                  -- no page in twenty seconds: it is not coming
+            if not opened and not done then kill(id); set_working(false); say(tr("NordVPN login did not answer")) end
+        end)
+        after(240000, function() if not done then kill(id) end end)   -- and never waited on for ever
+    end
+    on("vpn_nd_login", nord_login)
     -- what technology it uses, once (`nordvpn settings`), for the card's corner while it is not connected
     run("nordvpn", { "settings" }, function(out)
         for _, l in ipairs(nord_lines(out)) do
