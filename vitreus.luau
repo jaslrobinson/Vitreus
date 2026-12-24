@@ -3918,6 +3918,10 @@ local function palette_signature(t)
 end
 
 function iris_fx.apply_palette(pal)
+    -- Secondary text (`faint`: the panels' section headings and their descriptions) is lifted to 7:1 against the card it sits on, whatever
+    -- palette this is: the wallpaper's, a named one, a theme preset's or an add-on's (the 4.5 floor in `iris_palette` only covers the first two).
+    -- `ensure_contrast` moves its lightness alone and picks the direction from the card, so the palette's hue is kept and a light palette darkens it.
+    if type(pal.faint) == "string" and type(pal.panel) == "string" then pal.faint = ensure_contrast(pal.faint, pal.panel, 7) end
     iris_fx.last_pal = pal
     local order = iris_fx.order
     local tr, tg, tb = hex_to_rgb(pal.tint)
