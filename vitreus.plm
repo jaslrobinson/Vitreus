@@ -1260,6 +1260,7 @@ scene Vitreus {
     repeat i in 0..3 { prop zen_pill.$i = 0 ~pop }
     repeat i in 0..3 { follow zen_pill.$i = if(zen_prof.$i.on, 1, 0) }
     fact anims_on = true             // Settings > Theme > Animations: the panels' ambient motion while they sit open (off, they rest)
+    fact set_big = 1.3             // how much larger than their design size the Settings, the launcher and the Desk are drawn (`rs`); 1 is the design size
     event anims_toggle ->
     //  Settings > Theme > Pin wallpaper (logic/theme_wallpaper.luau): a wallpaper of the gallery that comes with the theme in use, put up whenever
     //  that theme is chosen. The row's thumbnail and line, and the picker over the page (a page of the gallery's thumbnails, the pinned one ringed).
@@ -3644,7 +3645,9 @@ scene Vitreus {
     //  down to 55 %. The geometry follows `pu` and `du`; every text of those three panels is wrapped in a group that scales it by `rs`
     //  about its own anchor point (and its `width:` is divided by `rs` to make up for it). That was written when a text's size had to be a literal
     //  number; since pleamar 0.4.14 `size:` is an expression, and `size: 14 * rs` could take the place of the group.
-    let rs = clamp(screen.height / 1350, 0.55, 1)
+    //  `set_big` makes those three panels bigger than their design size: the type and the geometry grow together, so nothing in a card
+    //  overflows it, only the panel itself takes more of the screen (1.15: about a fifth larger than a 1350 px screen would give).
+    let rs = clamp(screen.height / 1350 * set_big, 0.55, 1.35)
     let cu = 1.5525                  // u * 1.15: the control center, the calendar and the player and tray are laid out 15% larger than the rest
     let pr = 14 * cu * (1 - 0.5 * sq)        // a plate's corner in the control center, calendar and player: it sharpens with the theme, like the bar's (`bar.rad`)
     let rc = (26 - 19 * sq - 5 * dd_k) * u   // a drawer's corner (Doodle: all but sharp)
